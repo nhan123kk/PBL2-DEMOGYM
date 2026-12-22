@@ -1,36 +1,31 @@
 #ifndef ACCOUNT_H
 #define ACCOUNT_H
 
-#include <iostream>
-#include <string>
+#include "Member.h"
 
-using namespace std;
+enum Role { ADMIN, STAFF };
 
-// Định nghĩa 2 vai trò
-enum Role {
-    ADMIN,
-    STAFF
-};
-
-class Account {
+class Account : public GymEntity {
 private:
     string username;
     string password;
     Role role;
 
 public:
-    // Constructor
     Account(string u = "", string p = "", Role r = STAFF) 
         : username(u), password(p), role(r) {}
 
-    // Getters
     string getUsername() const { return username; }
     string getPassword() const { return password; }
     Role getRole() const { return role; }
 
-    // Kiểm tra quyền
     bool isAdmin() const { return role == ADMIN; }
     bool isStaff() const { return role == STAFF; }
+    void setPassword(const string& newPass) { password = newPass; }
+
+    string toFileString() const override {
+        return username + "|" + password + "|" + (isAdmin() ? "0" : "1");
+    }
 };
 
 #endif

@@ -3,23 +3,12 @@
     "tasks": [
         {
             "label": "build debug",
-            "type": "cppbuild",
-            "command": "C:\\raylib\\w64devkit\\bin\\g++.exe",
+            "type": "shell",
+            "command": "powershell",
             "args": [
-                "-g",
-                "${workspaceFolder}\\*.cpp",
-                "-o",
-                "${workspaceFolder}\\main.exe",
-                "-O0",
-                "-Wall",
-                "-Wno-missing-braces",
-                "-I", "C:\\raylib\\raylib\\src",
-                "-I", "C:\\raylib\\raylib\\src\\external",
-                "-L", "C:\\raylib\\raylib\\src",
-                "-lraylib",
-                "-lopengl32",
-                "-lgdi32",
-                "-lwinmm"
+                "-NoProfile",
+                "-Command",
+                "$cpps = Get-ChildItem -Recurse -Filter *.cpp | ForEach-Object { $_.FullName }; $incs = Get-ChildItem -Directory -Recurse | ForEach-Object { '-I' + $_.FullName }; & 'C:\\raylib\\w64devkit\\bin\\g++.exe' -g $cpps -o main.exe -O0 -Wall -Wno-missing-braces -I. $incs -I 'C:\\raylib\\raylib\\src' -I 'C:\\raylib\\raylib\\src\\external' -L 'C:\\raylib\\raylib\\src' -lraylib -lopengl32 -lgdi32 -lwinmm"
             ],
             "options": {
                 "cwd": "${workspaceFolder}"

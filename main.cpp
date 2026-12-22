@@ -11,10 +11,12 @@
 // NHÚNG CÁC MODULE 
 // =========================================================
 #include "Theme.h"
-#include "Member.h"  // <--- File này giờ đã chứa GymList, Person, Member, Equipment, GymClass, PaymentRecord
+#include "Member.h"  
+#include "FileLoader.h"
 
 #include "Dashboard.h"
 #include "MembersPage.h"
+#include "PTPage.h"          // Trang PT mới
 #include "SchedulePage.h"
 #include "EquipmentPage.h"
 #include "PaymentPage.h"
@@ -28,84 +30,6 @@ using namespace std;
 Account* currentUser = nullptr;
 Font modernFont;
 
-// =================================================================
-// CÁC HÀM ĐỌC DỮ LIỆU TỪ FILE TXT (Áp dụng Try-Catch)
-// =================================================================
-
-void LoadMembers(GymList<Member>& list) {
-    try {
-        ifstream file("data/members.txt"); 
-        if (!file.is_open()) return;
-        string line, id, name, phone, plan, activeStr;
-        while (getline(file, line)) {
-            stringstream ss(line);
-            getline(ss, id, '|'); getline(ss, name, '|'); getline(ss, phone, '|');
-            getline(ss, plan, '|'); getline(ss, activeStr, '|');
-            if (!activeStr.empty() && activeStr.back() == '\r') activeStr.pop_back();
-            if (!id.empty()) {
-                bool isActive = (activeStr == "1" || activeStr == "true" || activeStr.find("Active") != string::npos);
-                list.push_back(Member(id, name, phone, plan, isActive));
-            }
-        }
-        file.close();
-    } catch (...) {}
-}
-
-void LoadSchedule(GymList<GymClass>& list) {
-    try {
-        ifstream file("data/schedule.txt");
-        if (!file.is_open()) return;
-        string line, time, name, trainer, room, status;
-        while (getline(file, line)) {
-            stringstream ss(line);
-            getline(ss, time, '|'); getline(ss, name, '|'); 
-            getline(ss, trainer, '|'); getline(ss, room, '|'); getline(ss, status, '|');
-            if (!status.empty() && status.back() == '\r') status.pop_back();
-            if (!time.empty()) list.push_back(GymClass(time, name, trainer, room, status));
-        }
-        file.close();
-    } catch (...) {}
-}
-
-void LoadEquipment(GymList<Equipment>& list) {
-    try {
-        ifstream file("data/equipment.txt");
-        if (!file.is_open()) return;
-        string line, id, name, type, qty, status;
-        while (getline(file, line)) {
-            stringstream ss(line);
-            getline(ss, id, '|'); getline(ss, name, '|'); 
-            getline(ss, type, '|'); getline(ss, qty, '|'); getline(ss, status, '|');
-            if (!status.empty() && status.back() == '\r') status.pop_back();
-            if (!id.empty()) list.push_back(Equipment(id, name, type, qty, status));
-        }
-        file.close();
-    } catch (...) {}
-}
-
-void LoadPayments(GymList<PaymentRecord>& list) {
-    try {
-        ifstream file("data/payments.txt");
-        if (!file.is_open()) return;
-        string line, pid, mid, amtStr, date, status;
-        while (getline(file, line)) {
-            stringstream ss(line);
-            getline(ss, pid, '|'); getline(ss, mid, '|'); 
-            getline(ss, amtStr, '|'); getline(ss, date, '|'); getline(ss, status, '|');
-            if (!status.empty() && status.back() == '\r') status.pop_back();
-            
-            if (!pid.empty()) {
-                string cleanAmt = "";
-                // Thuật toán bóc tách dấu phẩy (,) ra khỏi chuỗi tiền tệ
-                for (char c : amtStr) if (isdigit(c) || c == '.') cleanAmt += c;
-                double amount = cleanAmt.empty() ? 0.0 : stod(cleanAmt);
-                list.push_back(PaymentRecord(pid, mid, amount, date, status));
-            }
-        }
-        file.close();
-    } catch (...) {}
-}
-
 // ==========================================
 // HÀM MAIN CHÍNH
 // ==========================================
@@ -116,8 +40,7 @@ int main() {
     SetTargetFPS(60);
 
     AccountManager accountManager;
-    accountManager.addAccount("admin", "123456", ADMIN);
-    accountManager.addAccount("staff", "123", STAFF);
+    accountManager.loadFromFile();
 
     LoginPage loginPage;
 
@@ -141,8 +64,9 @@ int main() {
 
     Page currentPage = DASHBOARD; 
     
-    // Khởi tạo các mảng động theo chuẩn Template GymList và đọc file
+    // Khởi tạo các mảng động
     GymList<Member> memberList; LoadMembers(memberList);
+    GymList<PersonalTrainer> ptList; LoadPT(ptList); // Load PT
     GymList<GymClass> scheduleList; LoadSchedule(scheduleList);
     GymList<Equipment> eqList; LoadEquipment(eqList);
     GymList<PaymentRecord> payList; LoadPayments(payList);
@@ -168,17 +92,19 @@ int main() {
             DrawRectangle(0, 0, 240, virtualHeight, bgSidebar);
             VeChu("PARADISE GYM", 20, 30, 24, neonGreen);
             
-            if (GuiButton({ 10, 110, 220, 50 }, "     DASHBOARD")) currentPage = DASHBOARD;
-            if (GuiButton({ 10, 170, 220, 50 }, "     MEMBERS"))   currentPage = MEMBERS;
-            if (GuiButton({ 10, 230, 220, 50 }, "     SCHEDULE"))  currentPage = SCHEDULE;
-            if (GuiButton({ 10, 290, 220, 50 }, "     EQUIPMENT")) currentPage = EQUIPMENT;
-            if (GuiButton({ 10, 350, 220, 50 }, "     PAYMENT"))   currentPage = PAYMENT;
+            // Căn chỉnh lại tọa độ Y của các nút Sidebar
+            if (GuiButton({ 10, 100, 220, 50 }, "     DASHBOARD")) currentPage = DASHBOARD;
+            if (GuiButton({ 10, 160, 220, 50 }, "     MEMBERS"))   currentPage = MEMBERS;
+            if (GuiButton({ 10, 220, 220, 50 }, "     TRAINERS"))  currentPage = PT_PAGE;
+            if (GuiButton({ 10, 280, 220, 50 }, "     SCHEDULE"))  currentPage = SCHEDULE;
+            if (GuiButton({ 10, 340, 220, 50 }, "     EQUIPMENT")) currentPage = EQUIPMENT;
+            if (GuiButton({ 10, 400, 220, 50 }, "     PAYMENT"))   currentPage = PAYMENT;
             
             if (currentUser->isAdmin()) {
-                if (GuiButton({ 10, 410, 220, 50 }, "     SETTINGS")) currentPage = SETTINGS;
+                if (GuiButton({ 10, 460, 220, 50 }, "     SETTINGS")) currentPage = SETTINGS;
             } else {
                 GuiDisable(); 
-                GuiButton({ 10, 410, 220, 50 }, "     SETTINGS (LOCKED)");
+                GuiButton({ 10, 460, 220, 50 }, "     SETTINGS (LOCKED)");
                 GuiEnable();  
             }
 
@@ -187,19 +113,21 @@ int main() {
             DrawCircle(1035, 50, 15, neonGreen);
             VeChu(currentUser->getUsername().c_str(), 1065, 38, 20, textWhite);
 
-            // GỌI CÁC TRANG (Truyền GymList vào các hàm vẽ giao diện)
+            // GỌI CÁC TRANG
             if (currentPage == DASHBOARD) {
                 DrawDashboard(memberList, scheduleList, eqList, payList);
             } else if (currentPage == MEMBERS) {
-                DrawMembersPage(memberList);
+               DrawMembersPage(memberList, payList);
+            } else if (currentPage == PT_PAGE) {
+               DrawPTPage(ptList); 
             } else if (currentPage == SCHEDULE) {
-                DrawSchedulePage(scheduleList);
+                DrawSchedulePage(scheduleList, ptList);
             } else if (currentPage == EQUIPMENT) {
                 DrawEquipmentPage(eqList);
             } else if (currentPage == PAYMENT) {
                 DrawPaymentPage(payList, memberList);
             } else if (currentPage == SETTINGS) {
-                DrawSettingsPage();
+                DrawSettingsPage(accountManager);
             } else {
                 VeChu("Chức năng đang phát triển...", 280, 150, 24, textGray);
             }
