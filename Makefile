@@ -21,6 +21,33 @@
 #
 #**************************************************************************************************
 
+# Paradise Gym: Windows desktop C++17. Keep upstream targets for other platforms.
+PLATFORM ?= PLATFORM_DESKTOP
+ifeq ($(OS)-$(PLATFORM),Windows_NT-PLATFORM_DESKTOP)
+.DEFAULT_GOAL := all
+.PHONY: all debug release clean
+COMPILER_PATH ?= C:/raylib/w64devkit/bin
+RAYLIB_PATH ?= C:/raylib/raylib
+ifeq ($(origin CXX),default)
+CXX := $(COMPILER_PATH)/g++.exe
+endif
+BUILD_MODE ?= RELEASE
+SOURCES := main.cpp $(sort $(wildcard BLL/*.cpp DAL/*.cpp UI/*.cpp))
+APP_FLAGS := -std=c++17 -Wall -Wno-missing-braces -I. -IUI -IBLL -IDAL -Ialgorithm
+APP_FLAGS += -I"$(RAYLIB_PATH)/src" -I"$(RAYLIB_PATH)/src/external"
+APP_LIBS := -L"$(RAYLIB_PATH)/src" -static -lraylib -lopengl32 -lgdi32 -lwinmm -lbcrypt
+ifeq ($(BUILD_MODE),DEBUG)
+all: debug
+else
+all: release
+endif
+debug:
+	"$(CXX)" $(APP_FLAGS) -g -O0 $(SOURCES) -o main.exe $(APP_LIBS)
+release:
+	"$(CXX)" $(APP_FLAGS) -O2 -DNDEBUG -s $(SOURCES) -o main.exe $(APP_LIBS)
+clean:
+	@cmd.exe /C "if exist main.exe del /Q main.exe"
+else
 .PHONY: all clean
 
 # Define required raylib variables
@@ -405,3 +432,5 @@ ifeq ($(PLATFORM),PLATFORM_WEB)
 endif
 	@echo Cleaning done
 
+
+endif # Windows desktop

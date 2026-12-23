@@ -1,22 +1,16 @@
-# File biên dịch
+# Du lieu noi bo V2
+data/
+
+# File tam
+*.bak
+*.tmp
+*.lock
+*.pending
+
+# File bien dich
 *.exe
 *.o
 *.obj
-*.out
 
-# File tạm
-*.tmp
-*.bak
-*.log
-
-# Thư mục build
-build/
-bin/
-
-# Dữ liệu nội bộ
-data/.lock
-data/.pending
-data/accounts.txt
-data/members.txt
-data/payments.txt
-data/pt.txt
+# File nen
+*.zip

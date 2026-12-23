@@ -1,160 +1,208 @@
 #include "raylib.h"
-#include <algorithm> 
-#include <fstream>   // Thư viện đọc/ghi file
-#include <sstream>   // Thư viện xử lý chuỗi
-#include <stdexcept> // Thư viện xử lý ngoại lệ Exception
+#include <algorithm>
+#include <stdexcept> 
 
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
+#endif
 #define RAYGUI_IMPLEMENTATION
-#include "raygui.h"
+#include "UI/raygui.h"
+#undef RAYGUI_IMPLEMENTATION
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 
 // =========================================================
-// NHÚNG CÁC MODULE 
+// NHÚNG CÁC MODULE
 // =========================================================
-#include "Theme.h"
-#include "Member.h"  
-#include "FileLoader.h"
+#include "UI/Theme.h"
+#include "BLL/GymApp.h"
 
-#include "Dashboard.h"
-#include "MembersPage.h"
-#include "PTPage.h"          // Trang PT mới
-#include "SchedulePage.h"
-#include "EquipmentPage.h"
-#include "PaymentPage.h"
-#include "SettingsPage.h"
-#include "AccountManager.h"
-#include "LoginPage.h"
+#include "UI/Dashboard.h"
+#include "UI/VisitsPage.h"
+#include "UI/MembersPage.h"
+#include "UI/PTPage.h" 
+#include "UI/SchedulePage.h"
+#include "UI/EquipmentPage.h"
+#include "UI/PaymentPage.h"
+#include "UI/SettingsPage.h"
+#include "BLL/AccountManager.h"
+#include "UI/LoginPage.h"
 
 using namespace std;
 
 // Biến toàn cục
-Account* currentUser = nullptr;
+
 Font modernFont;
 
 // ==========================================
 // HÀM MAIN CHÍNH
 // ==========================================
-int main() {
+int runApp() {
+    GymApp app;
+    app.start();
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
     InitWindow(1200, 800, "Paradise Gym - Modern Dark Fitness");
     SetWindowMinSize(1200, 800);
     SetTargetFPS(60);
 
-    AccountManager accountManager;
-    accountManager.loadFromFile();
+
 
     LoginPage loginPage;
 
     const int virtualWidth = 1200;
     const int virtualHeight = 800;
-    RenderTexture2D target = LoadRenderTexture(virtualWidth, virtualHeight);
 
-    const char* vnChars = "aáàảãạăắằẳẵặâấầẩẫậeéèẻẽẹêếềểễệiíìỉĩịoóòỏõọôốồổỗộơớờởỡợuúùủũụưứừửữựyýỳỷỹỵđAÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬEÉÈẺẼẸÊẾỀỂỄỆIÍÌỈĨỊOÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢUÚÙỦŨỤƯỨỪỬỮỰYÝỲỶỸỴĐ 0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%^&*()-=_+[]{}|;':\",./<>?`~";
+
+    const char *vnChars =
+        "aáàảãạăắằẳẵặâấầẩẫậeéèẻẽẹêếềểễệiíìỉĩịoóòỏõọôốồổỗộơớờởỡợuúùủũụưứừửữựyýỳỷỹỵđAÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬEÉÈẺ"
+        "ẼẸÊẾỀỂỄỆIÍÌỈĨỊOÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢUÚÙỦŨỤƯỨỪỬỮỰYÝỲỶỸỴĐ "
+        "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%^&*()-=_+[]{}|;':\",./<>?`~";
     int codepointCount = 0;
-    int* codepoints = LoadCodepoints(vnChars, &codepointCount);
-    modernFont = LoadFontEx("C:/Windows/Fonts/segoeuib.ttf", 72, codepoints, codepointCount);
+    int *codepoints = LoadCodepoints(vnChars, &codepointCount);
+    const char *fontPath =
+        FileExists("resources/font.ttf") ? "resources/font.ttf" : "C:/Windows/Fonts/segoeuib.ttf";
+#ifndef _WIN32
+    if (!FileExists(fontPath))
+        fontPath = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+#endif
+    modernFont = LoadFontEx(fontPath, 72, codepoints, codepointCount);
     UnloadCodepoints(codepoints);
-    SetTextureFilter(modernFont.texture, TEXTURE_FILTER_BILINEAR);
+    if (modernFont.texture.id != GetFontDefault().texture.id) {
+        GenTextureMipmaps(&modernFont.texture);
+        SetTextureFilter(modernFont.texture, TEXTURE_FILTER_TRILINEAR);
+    }
 
     GuiSetFont(modernFont);
     GuiSetStyle(DEFAULT, TEXT_SIZE, 20);
     GuiSetStyle(BUTTON, BORDER_WIDTH, 0);
+    GuiSetStyle(BUTTON, TEXT_COLOR_NORMAL, ColorToInt(textWhite));
     GuiSetStyle(BUTTON, BASE_COLOR_NORMAL, ColorToInt(bgSidebar));
     GuiSetStyle(BUTTON, BASE_COLOR_FOCUSED, ColorToInt(bgCardHover));
     GuiSetStyle(BUTTON, TEXT_ALIGNMENT, TEXT_ALIGN_LEFT);
 
-    Page currentPage = DASHBOARD; 
-    
-    // Khởi tạo các mảng động
-    GymList<Member> memberList; LoadMembers(memberList);
-    GymList<PersonalTrainer> ptList; LoadPT(ptList); // Load PT
-    GymList<GymClass> scheduleList; LoadSchedule(scheduleList);
-    GymList<Equipment> eqList; LoadEquipment(eqList);
-    GymList<PaymentRecord> payList; LoadPayments(payList);
-   
-    auto VeChu = [&](const char* text, float x, float y, float size, Color color) {
-        DrawTextEx(modernFont, text, {x, y}, size, 1, color);
-    };
+    Page currentPage = DASHBOARD;
 
     while (!WindowShouldClose()) {
-        if (IsKeyPressed(KEY_F11)) ToggleFullscreen(); 
+        app.refreshDay();
+        if (IsKeyPressed(KEY_F11))
+            ToggleBorderlessWindowed();
 
-        float scale = std::min((float)GetScreenWidth() / virtualWidth, (float)GetScreenHeight() / virtualHeight);
-        SetMouseOffset(-(GetScreenWidth() - (virtualWidth * scale)) * 0.5f, -(GetScreenHeight() - (virtualHeight * scale)) * 0.5f);
+        if (GetScreenWidth() <= 0 || GetScreenHeight() <= 0) {
+            WaitTime(0.05);
+            continue;
+        }
+        float scale =
+            std::min((float)GetScreenWidth() / virtualWidth, (float)GetScreenHeight() / virtualHeight);
+        // Giữ bố cục 1200 x 800, vẽ trực tiếp ở độ phân giải cửa sổ.
+        int left = (int)std::round((GetScreenWidth() - virtualWidth * scale) / 2);
+        int top = (int)std::round((GetScreenHeight() - virtualHeight * scale) / 2);
+        uiCamera.offset = {(float)left, (float)top};
+        uiCamera.zoom = scale;
+        SetMouseOffset(-left, -top);
         SetMouseScale(1.0f / scale, 1.0f / scale);
 
-        BeginTextureMode(target);
-        ClearBackground(bgMain);
+        BeginDrawing();
+        ClearBackground({10, 15, 25, 255});
+        BeginMode2D(uiCamera);
+        DrawRectangle(0, 0, virtualWidth, virtualHeight, bgMain);
 
-        if (currentUser == nullptr) {
-            currentUser = loginPage.Draw(accountManager);
-        } 
-        else {
+        if (!IsLoggedIn()) {
+            loginPage.Draw(app.accounts());
+        } else {
             DrawRectangle(0, 0, 240, virtualHeight, bgSidebar);
             VeChu("PARADISE GYM", 20, 30, 24, neonGreen);
-            
-            // Căn chỉnh lại tọa độ Y của các nút Sidebar
-            if (GuiButton({ 10, 100, 220, 50 }, "     DASHBOARD")) currentPage = DASHBOARD;
-            if (GuiButton({ 10, 160, 220, 50 }, "     MEMBERS"))   currentPage = MEMBERS;
-            if (GuiButton({ 10, 220, 220, 50 }, "     TRAINERS"))  currentPage = PT_PAGE;
-            if (GuiButton({ 10, 280, 220, 50 }, "     SCHEDULE"))  currentPage = SCHEDULE;
-            if (GuiButton({ 10, 340, 220, 50 }, "     EQUIPMENT")) currentPage = EQUIPMENT;
-            if (GuiButton({ 10, 400, 220, 50 }, "     PAYMENT"))   currentPage = PAYMENT;
-            
-            if (currentUser->isAdmin()) {
-                if (GuiButton({ 10, 460, 220, 50 }, "     SETTINGS")) currentPage = SETTINGS;
-            } else {
-                GuiDisable(); 
-                GuiButton({ 10, 460, 220, 50 }, "     SETTINGS (LOCKED)");
-                GuiEnable();  
-            }
 
+            struct MenuItem { Page page; const char *label; };
+            const MenuItem menu[] = {
+                {DASHBOARD, "DASHBOARD"}, {VISITS, "CHECK-IN / OUT"},
+                {MEMBERS, "MEMBERS"}, {PAYMENT, "PAYMENT"},
+                {SCHEDULE, "SCHEDULE"}, {PT_PAGE, "TRAINERS"},
+                {EQUIPMENT, "EQUIPMENT"}, {HISTORY, "NHẬT KÝ"}, {SETTINGS, "SETTINGS"}
+            };
+            float menuY = 100;
+            GuiSetStyle(BUTTON, TEXT_ALIGNMENT, TEXT_ALIGN_LEFT);
+            for (const MenuItem &item : menu) {
+                if (item.page == HISTORY && !IsAdmin()) continue;
+                bool locked = item.page == SETTINGS && !IsAdmin();
+                Rectangle area = {10, menuY, 220, 50};
+                bool hover = !locked && CheckCollisionPointRec(GetMousePosition(), area);
+                bool active = item.page == currentPage;
+                if (hover || active) DrawRectangleRec(area, bgCardHover);
+                VeChu(locked ? "SETTINGS (LOCKED)" : item.label, 35, menuY + 14, 20,
+                      locked ? textGray : (active ? neonBlue : textWhite));
+                if (hover && IsMouseButtonReleased(MOUSE_LEFT_BUTTON)) currentPage = item.page;
+                menuY += 60;
+            }
+            static Page previous = DASHBOARD;
+            if (previous != currentPage) {
+                ++pageVersion;
+                previous = currentPage;
+            }
             VeChu("Welcome back", 280, 25, 30, textWhite);
-            DrawRectangleRounded({ 1010, 25, 150, 50 }, 0.5f, 10, bgSidebar);
+            DrawRectangleRounded({1010, 25, 150, 50}, 0.5f, 10, bgSidebar);
             DrawCircle(1035, 50, 15, neonGreen);
-            VeChu(currentUser->getUsername().c_str(), 1065, 38, 20, textWhite);
+            VeChu(CurrentUsername().c_str(), 1065, 38, 20, textWhite);
 
             // GỌI CÁC TRANG
             if (currentPage == DASHBOARD) {
-                DrawDashboard(memberList, scheduleList, eqList, payList);
+                DrawDashboard(app);
             } else if (currentPage == MEMBERS) {
-               DrawMembersPage(memberList, payList);
+                DrawMembersPage(app);
             } else if (currentPage == PT_PAGE) {
-               DrawPTPage(ptList); 
+                DrawPTPage(app);
             } else if (currentPage == SCHEDULE) {
-                DrawSchedulePage(scheduleList, ptList);
+                DrawSchedulePage(app);
             } else if (currentPage == EQUIPMENT) {
-                DrawEquipmentPage(eqList);
+                DrawEquipmentPage(app);
             } else if (currentPage == PAYMENT) {
-                DrawPaymentPage(payList, memberList);
-            } else if (currentPage == SETTINGS) {
-                DrawSettingsPage(accountManager);
+                DrawPaymentPage(app);
+            } else if (currentPage == VISITS || (currentPage == HISTORY && IsAdmin())) {
+                DrawVisits(app,currentPage==HISTORY);
+            } else if (currentPage == SETTINGS && IsAdmin()) {
+                DrawSettingsPage(app.accounts());
             } else {
                 VeChu("Chức năng đang phát triển...", 280, 150, 24, textGray);
             }
 
             GuiSetStyle(BUTTON, TEXT_ALIGNMENT, TEXT_ALIGN_CENTER);
-            if (GuiButton({ 10, (float)virtualHeight - 60, 220, 40 }, "LOG OUT")) {
-                currentUser = nullptr; 
-                currentPage = DASHBOARD; 
+            if (GuiButton({10, (float)virtualHeight - 60, 220, 40}, "LOG OUT")) {
+                ++pageVersion;
+                app.logout();
+                currentPage = DASHBOARD;
             }
-            GuiSetStyle(BUTTON, TEXT_ALIGNMENT, TEXT_ALIGN_LEFT); 
+            GuiSetStyle(BUTTON, TEXT_ALIGNMENT, TEXT_ALIGN_LEFT);
         }
 
-        EndTextureMode(); 
-
-        BeginDrawing();
-        ClearBackground({ 10, 15, 25, 255 }); 
-        DrawTexturePro(target.texture, 
-            { 0.0f, 0.0f, (float)target.texture.width, (float)-target.texture.height },
-            { (GetScreenWidth() - ((float)virtualWidth * scale)) * 0.5f, 
-              (GetScreenHeight() - ((float)virtualHeight * scale)) * 0.5f,
-              (float)virtualWidth * scale, (float)virtualHeight * scale },
-            { 0, 0 }, 0.0f, WHITE);
+        EndMode2D();
         EndDrawing();
     }
-    
-    UnloadRenderTexture(target);
+
+    loginPage.Unload();
     UnloadFont(modernFont);
     CloseWindow();
     return 0;
+}
+int main() {
+    try {
+        if (!DirectoryExists("data"))
+            ChangeDirectory(GetApplicationDirectory());
+        return runApp();
+    } catch (const std::exception &e) {
+        std::cerr << e.what() << std::endl;
+        if (!IsWindowReady())
+            InitWindow(920, 250, "Paradise Gym");
+        SetTargetFPS(30);
+        while (!WindowShouldClose()) {
+            BeginDrawing();
+            ClearBackground(bgMain);
+            DrawText("Paradise Gym | Loi du lieu. Da dung de bao ve file.", 25, 35, 23, RED);
+            DrawText(e.what(), 25, 85, 17, WHITE);
+            DrawText("Kiem tra thu muc data va quyen ghi truoc khi mo lai.", 25, 135, 18, WHITE);
+            EndDrawing();
+        }
+        CloseWindow();
+        return 1;
+    }
 }

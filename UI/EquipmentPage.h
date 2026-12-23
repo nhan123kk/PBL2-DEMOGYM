@@ -1,9 +1,4 @@
-#ifndef EQUIPMENTPAGE_H
-#define EQUIPMENTPAGE_H
+#pragma once
+#include "../BLL/GymApp.h"
 
-#include "Member.h"
-
-// Chỉ giữ lại khai báo hàm giao diện, xóa bỏ struct Equipment cũ
-void DrawEquipmentPage(GymList<Equipment>& eqList);
-
-#endif
+void DrawEquipmentPage(GymApp &app);

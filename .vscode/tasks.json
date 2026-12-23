@@ -3,15 +3,54 @@
     "tasks": [
         {
             "label": "build debug",
-            "type": "shell",
-            "command": "powershell",
+            "type": "process",
+            "command": "C:/raylib/w64devkit/bin/g++.exe",
             "args": [
-                "-NoProfile",
-                "-Command",
-                "$cpps = Get-ChildItem -Recurse -Filter *.cpp | ForEach-Object { $_.FullName }; $incs = Get-ChildItem -Directory -Recurse | ForEach-Object { '-I' + $_.FullName }; & 'C:\\raylib\\w64devkit\\bin\\g++.exe' -g $cpps -o main.exe -O0 -Wall -Wno-missing-braces -I. $incs -I 'C:\\raylib\\raylib\\src' -I 'C:\\raylib\\raylib\\src\\external' -L 'C:\\raylib\\raylib\\src' -lraylib -lopengl32 -lgdi32 -lwinmm"
+                "-std=c++17",
+                "-g",
+                "-O0",
+                "-Wall",
+                "-Wno-missing-braces",
+                "-I.",
+                "-IUI",
+                "-IBLL",
+                "-IDAL",
+                "-Ialgorithm",
+                "-IC:/raylib/raylib/src",
+                "-IC:/raylib/raylib/src/external",
+                "main.cpp",
+                "DAL/Storage.cpp",
+                "BLL/GymApp.cpp",
+                "BLL/AccountManager.cpp",
+                "BLL/DashboardService.cpp",
+                "BLL/EquipmentService.cpp",
+                "BLL/MemberService.cpp",
+                "BLL/PTService.cpp",
+                "BLL/PaymentService.cpp",
+                "BLL/ScheduleService.cpp",
+                "UI/Dashboard.cpp",
+                "UI/EquipmentPage.cpp",
+                "UI/LoginPage.cpp",
+                "UI/MembersPage.cpp",
+                "UI/PTPage.cpp",
+                "UI/PaymentPage.cpp",
+                "UI/SchedulePage.cpp",
+                "UI/SettingsPage.cpp",
+                "-o",
+                "main.exe",
+                "-LC:/raylib/raylib/src",
+                "-static",
+                "-lraylib",
+                "-lopengl32",
+                "-lgdi32",
+                "-lwinmm",
+                "-lbcrypt"
             ],
             "options": {
-                "cwd": "${workspaceFolder}"
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "PATH": "C:/raylib/w64devkit/bin;${env:PATH}"
+                }
             },
             "problemMatcher": [
                 "$gcc"
@@ -19,6 +58,66 @@
             "group": {
                 "kind": "build",
                 "isDefault": true
+            }
+        },
+        {
+            "label": "build release",
+            "type": "process",
+            "command": "C:/raylib/w64devkit/bin/g++.exe",
+            "args": [
+                "-std=c++17",
+                "-O2",
+                "-DNDEBUG",
+                "-s",
+                "-Wall",
+                "-Wno-missing-braces",
+                "-I.",
+                "-IUI",
+                "-IBLL",
+                "-IDAL",
+                "-Ialgorithm",
+                "-IC:/raylib/raylib/src",
+                "-IC:/raylib/raylib/src/external",
+                "main.cpp",
+                "DAL/Storage.cpp",
+                "BLL/GymApp.cpp",
+                "BLL/AccountManager.cpp",
+                "BLL/DashboardService.cpp",
+                "BLL/EquipmentService.cpp",
+                "BLL/MemberService.cpp",
+                "BLL/PTService.cpp",
+                "BLL/PaymentService.cpp",
+                "BLL/ScheduleService.cpp",
+                "UI/Dashboard.cpp",
+                "UI/EquipmentPage.cpp",
+                "UI/LoginPage.cpp",
+                "UI/MembersPage.cpp",
+                "UI/PTPage.cpp",
+                "UI/PaymentPage.cpp",
+                "UI/SchedulePage.cpp",
+                "UI/SettingsPage.cpp",
+                "-o",
+                "main.exe",
+                "-LC:/raylib/raylib/src",
+                "-static",
+                "-lraylib",
+                "-lopengl32",
+                "-lgdi32",
+                "-lwinmm",
+                "-lbcrypt"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "PATH": "C:/raylib/w64devkit/bin;${env:PATH}"
+                }
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": false
             }
         }
     ]

@@ -3,8 +3,13 @@
         {
             "name": "Win32",
             "includePath": [
-                "C:/raylib/raylib/src/**",
-                "${workspaceFolder}/**"
+                "${workspaceFolder}",
+                "${workspaceFolder}/UI",
+                "${workspaceFolder}/BLL",
+                "${workspaceFolder}/DAL",
+                "${workspaceFolder}/algorithm",
+                "C:/raylib/raylib/src",
+                "C:/raylib/raylib/src/external"
             ],
             "defines": [
                 "_DEBUG",
@@ -13,10 +18,10 @@
                 "GRAPHICS_API_OPENGL_33",
                 "PLATFORM_DESKTOP"
             ],
-            "compilerPath": "C:/raylib/w64devkit/bin/gcc.exe",
+            "compilerPath": "C:/raylib/w64devkit/bin/g++.exe",
             "cStandard": "c99",
-            "cppStandard": "c++14",
-            "intelliSenseMode": "gcc-x64"
+            "cppStandard": "c++17",
+            "intelliSenseMode": "windows-gcc-x64"
         },
         {
             "name": "Mac",
@@ -56,7 +61,6 @@
             "cStandard": "c11",
             "cppStandard": "c++14",
             "intelliSenseMode": "clang-x64"
-
         }
     ],
     "version": 4

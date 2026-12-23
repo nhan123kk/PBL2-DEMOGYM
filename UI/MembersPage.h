@@ -1,9 +1,4 @@
-#ifndef MEMBERS_PAGE_H
-#define MEMBERS_PAGE_H
+#pragma once
+#include "../BLL/GymApp.h"
 
-#include "Member.h"
-
-// Thêm tham số payList vào hàm
-void DrawMembersPage(GymList<Member>& memberList, GymList<PaymentRecord>& payList);
-
-#endif
+void DrawMembersPage(GymApp &app);

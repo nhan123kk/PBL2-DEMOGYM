@@ -1,8 +1,8 @@
 #ifndef SETTINGS_PAGE_H
 #define SETTINGS_PAGE_H
 
-#include "AccountManager.h"
+#include "../BLL/AccountManager.h"
 
-void DrawSettingsPage(AccountManager& am);
+void DrawSettingsPage(AccountManager &am);
 
 #endif

@@ -1,8 +1,4 @@
-#ifndef PT_PAGE_H
-#define PT_PAGE_H
+#pragma once
+#include "../BLL/GymApp.h"
 
-#include "Member.h"
-
-void DrawPTPage(GymList<PersonalTrainer>& ptList);
-
-#endif
+void DrawPTPage(GymApp &app);

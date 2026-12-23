@@ -1,8 +1,4 @@
-#ifndef DASHBOARD_H
-#define DASHBOARD_H
+#pragma once
+#include "../BLL/GymApp.h"
 
-#include "Member.h"
-
-void DrawDashboard(GymList<Member>& memberList, GymList<GymClass>& classList, GymList<Equipment>& eqList, GymList<PaymentRecord>& payList);
-
-#endif
+void DrawDashboard(GymApp &app);

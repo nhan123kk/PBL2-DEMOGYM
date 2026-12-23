@@ -1,22 +1,23 @@
-#ifndef ACCOUNTMANAGER_H
-#define ACCOUNTMANAGER_H
-
-#include "Account.h"
+#pragma once
+#include "../Models/Account.h"
 #include "ServiceResult.h"
 
+bool IsLoggedIn();
+bool IsAdmin();
+string CurrentUsername();
+void RequireAccess(bool admin = false);
+
 class AccountManager {
-private:
+    friend class GymApp;
+    void loadFromFile();
     GymList<Account> accounts;
 
-public:
-    AccountManager(int initialCapacity = 10) {}
-    ~AccountManager() {}
-
-    void loadFromFile();
-    void saveToFile();
-    void addAccount(string username, string password, Role role);
-    Account* login(string username, string password);
-    ServiceResult changePassword(Account* user, const string& oldPass, const string& newPass, const string& confirmPass);
+  public:
+    AccountManager() = default;
+    AccountManager(const AccountManager &) = delete;
+    AccountManager &operator=(const AccountManager &) = delete;
+    ~AccountManager() { logout(); }
+    bool login(const string &username, const string &password);
+    void logout();
+    ServiceResult changePassword(const string &oldPass, const string &newPass, const string &confirmPass);
 };
-
-#endif

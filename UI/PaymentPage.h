@@ -1,9 +1,4 @@
-#ifndef PAYMENTPAGE_H
-#define PAYMENTPAGE_H
+#pragma once
+#include "../BLL/GymApp.h"
 
-#include "Member.h"
-
-// Chỉ giữ lại hàm vẽ giao diện để main.cpp gọi
-void DrawPaymentPage(GymList<PaymentRecord>& payList, GymList<Member>& memberList);
-
-#endif
+void DrawPaymentPage(GymApp &app);

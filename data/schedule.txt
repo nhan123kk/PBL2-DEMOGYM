@@ -1,7 +1,0 @@
-06:00 - 07:30|Yoga|HLV Nguyen Mai|Phòng Yoga|Đã kết thúc
-08:00 - 09:30|HIIT Đốt Mỡ|HLV Tuan Anh|Khu Cardio|Đã kết thúc
-15:00 - 16:30|Zumba Dance|HLV Minh Anh|Phòng Group X|Đang diễn ra
-17:30 - 19:00|Kickboxing Cơ Bản|HLV Tien Dung|Khu Kickboxing|Sắp diễn ra
-17:30 - 19:00|Yoga Trị Liệu|HLV Le Thuy|Phòng Yoga|Sắp diễn ra
-19:30 - 21:00|Nâng Tạ Nặng|HLV Quoc Bao|Khu Tạ Tự Do|Sắp diễn ra
-19:30 - 21:00|Cardio Sức Bền|HLV Hoang Hai|Khu Cardio|Sắp diễn ra

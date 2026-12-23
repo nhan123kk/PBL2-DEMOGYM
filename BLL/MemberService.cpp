@@ -1,107 +1,152 @@
+#include "../algorithm/LinearSearch.h"
 #include "MemberService.h"
+#include "AccountManager.h"
+#include "../DAL/FileLoader.h"
+#include "../algorithm/Validation.h"
+namespace {
+struct Removed {
+    Member member;
+    int index;
+};
+vector<Removed> undo;
+// Lưu cả hai danh sách thành công rồi mới cập nhật dữ liệu trên màn hình.
+ServiceResult save(GymList<Member> &members, GymList<PaymentRecord> &payments, GymList<Member> &newMembers,
+                   GymList<PaymentRecord> &newPayments, vector<string> ids, const string &action) {
+    SaveMembersAndPayments(newMembers, newPayments, ids, action);
+    members.swap(newMembers);
+    payments.swap(newPayments);
+    return {true, "Đã lưu."};
+}
+bool goodContact(const GymList<Member> &m, int i, const string &name, const string &phone) {
+    return InputRules::text(name) && ValidateVietnamPhone(phone) && !IsDuplicatePhoneAlgo(m, phone, i);
+}
+PaymentRecord bill(const Member &m) {
+    return PaymentRecord(Store::next("GD"), m.getId(), PlanFor(m.getPlan()).price, GetTodayDateString(),
+                         "Chua thanh toan", m.getName(), m.getPlan());
+}
+} // namespace
+int MemberService::GetPlanMonths(const string &plan) { return PlanFor(plan).months; }
+string MemberService::GenerateNextId(const GymList<Member> &) { return Store::next("HV"); }
+void MemberService::ClearUndo() { undo.clear(); }
 
-int MemberService::GetPlanMonths(const std::string& plan) {
-    if (plan == "Basic 3 Thang") return 3;
-    if (plan == "VIP 6 Thang") return 6;
-    if (plan == "VIP 12 Thang") return 12;
-    return 1;
+int MemberService::RemainingDays(const Member &member) {
+    return CalculateRemainingDays(member.getEndDate());
 }
 
-std::string MemberService::GenerateNextId(const GymList<Member>& memberList) {
-    return GenerateNextMemberIdAlgo(memberList);
+MemberStatus MemberService::GetStatus(const Member &member) {
+    if (member.pending()) return MemberStatus::Pending;
+    int days = RemainingDays(member);
+    if (!member.isEnabled() || days <= 0)
+        return MemberStatus::Expired;
+    if (days <= 15)
+        return MemberStatus::AlmostExpired;
+    return MemberStatus::Active;
 }
 
-GymList<int> MemberService::SearchAndFilter(const GymList<Member>& memberList, const std::string& keyword,
-                                            bool active, bool almost, bool expired) {
-    return SearchAndFilterMembersAlgo(memberList, keyword, active, almost, expired);
+GymList<int> MemberService::SearchAndFilter(const GymList<Member> &memberList,
+                                               const string &searchStr, bool filterActive,
+                                               bool filterAlmost, bool filterExpired, bool pending) {
+    GymList<int> filteredIndices;
+    for (int i = 0; i < memberList.size(); i++) {
+        bool matchSearch = ContainsSubstringAlgo(memberList[i].getName(), searchStr) ||
+                           ContainsSubstringAlgo(memberList[i].getId(), searchStr) ||
+                           ContainsSubstringAlgo(memberList[i].getPhone(), searchStr);
+        if (!matchSearch)
+            continue;
+
+        MemberStatus status = GetStatus(memberList[i]);
+        if ((status == MemberStatus::Pending && pending) ||
+            (status == MemberStatus::Active && filterActive) ||
+            (status == MemberStatus::AlmostExpired && filterAlmost) ||
+            (status == MemberStatus::Expired && filterExpired))
+            filteredIndices.push_back(i);
+    }
+    return filteredIndices;
 }
 
-ServiceResult MemberService::AddMember(GymList<Member>& memberList, GymList<PaymentRecord>& payList,
-                                       const std::string& id, const std::string& name,
-                                       const std::string& phone, const std::string& plan) {
-    if (name.empty() || phone.empty())
-        return { false, "Vui lòng nhập đầy đủ Họ Tên và SĐT!" };
-    if (!Person::isValidPhone(phone))
-        return { false, "SĐT phải gồm 10 số (đầu 03, 05, 07, 08, 09)!" };
-    if (IsDuplicatePhoneAlgo(memberList, phone, -1))
-        return { false, "Số điện thoại này đã được đăng ký!" };
-
-    std::string sDate = GetTodayDateString();
-    std::string eDate = AddMonthsToDate(sDate, GetPlanMonths(plan));
-
-    memberList.push_back(Member(id, name, phone, plan, true, sDate, eDate));
-    payList.push_back(PaymentRecord(GenerateNextPaymentIdAlgo(payList), name,
-                                    GetPlanPriceAlgo(plan), sDate, "Chua thanh toan"));
-
-    memberList.saveToFile("data/members.txt");
-    payList.saveToFile("data/payments.txt");
-    return { true, "Thêm hội viên thành công!" };
+ServiceResult MemberService::AddMember(GymList<Member> &members, GymList<PaymentRecord> &payments,
+                                       const string &id, const string &name, const string &phone,
+                                       const string &plan) {
+    RequireAccess();
+    if (!goodContact(members, -1, name, phone))
+        return {false, "Tên hoặc SĐT không hợp lệ hay đã trùng SĐT."};
+    if (!GetPlanMonths(plan) || id != GenerateNextId(members))
+        return {false, "Kiểm tra mã và gói."};
+    GymList<Member> newMembers = members;
+    GymList<PaymentRecord> newPayments = payments;
+    string start = GetTodayDateString();
+    Member person(id, name, phone, plan, false, start, start);
+    person.setPending(true);
+    PaymentRecord invoice = bill(person);
+    person.linkBill(invoice.getId());
+    newMembers.push_back(person);
+    newPayments.push_back(invoice);
+    return save(members, payments, newMembers, newPayments, {id, invoice.getId()}, "REGISTER");
+}
+ServiceResult MemberService::EditMember(GymList<Member> &members, GymList<PaymentRecord> &, int i,
+                                        const string &id, const string &name, const string &phone,
+                                        const string &) {
+    RequireAccess();
+    if (!Store::validIndex(members, i) || members[i].getId() != id ||
+        !goodContact(members, i, name, phone))
+        return {false, "Kiểm tra mã, tên và SĐT."};
+    GymList<Member> newMembers = members;
+    newMembers[i].editContact(name, phone);
+    Store::commit({{"members",Store::encode(newMembers)}}, {}, "CONTACT " + id);
+    members.swap(newMembers);
+    return {true, "Đã cập nhật."};
+}
+ServiceResult MemberService::DeleteMember(GymList<Member> &members, GymList<PaymentRecord> &payments,
+                                          int i) {
+    RequireAccess(true);
+    if (!Store::validIndex(members,i)) return {false,"Không tìm thấy hội viên."};
+    const Member &m = members[i];
+    for (const PaymentRecord &p : payments)
+        if (p.getMemberId() == m.getId() && (p.pending() ||
+            (p.paid() && CalculateRemainingDays(p.endDate()) > 0)))
+            return {false,"Còn hóa đơn chờ hoặc kỳ tập. Hãy xử lý trước."};
+    GymList<Member> next = members;
+    next.erase(i);
+    Store::commit({{"members",Store::encode(next)}}, {}, "ARCHIVE " + m.getId());
+    undo.push_back({m,i});
+    members.swap(next);
+    return {true,"Đã lưu trữ hội viên."};
 }
 
-ServiceResult MemberService::EditMember(GymList<Member>& memberList, GymList<PaymentRecord>& payList,
-                                        int index, const std::string& id, const std::string& name,
-                                        const std::string& phone, const std::string& plan) {
-    if (index < 0 || index >= memberList.size()) return { false, "Hội viên không tồn tại!" };
-    if (name.empty() || phone.empty())
-        return { false, "Vui lòng nhập đầy đủ Họ Tên và SĐT!" };
-    if (!Person::isValidPhone(phone))
-        return { false, "SĐT phải gồm 10 số (đầu 03, 05, 07, 08, 09)!" };
-    if (IsDuplicatePhoneAlgo(memberList, phone, index))
-        return { false, "Số điện thoại này đã được đăng ký!" };
-
-    std::string sDate = memberList[index].getStartDate();
-    std::string eDate = AddMonthsToDate(sDate, GetPlanMonths(plan));
-    std::string oldName = memberList[index].getName();
-
-    memberList.erase(index);
-    memberList.insert(index, Member(id, name, phone, plan, true, sDate, eDate));
-    CascadeUpdateInvoicesAlgo(payList, oldName, name, plan);
-
-    memberList.saveToFile("data/members.txt");
-    payList.saveToFile("data/payments.txt");
-    return { true, "Cập nhật hội viên thành công!" };
+ServiceResult MemberService::RestoreMember(GymList<Member> &members, GymList<PaymentRecord> &) {
+    RequireAccess(true);
+    if (undo.empty()) return {false,"Không có thao tác để hoàn tác."};
+    const Removed &item = undo.back();
+    if (Store::findId(members,item.member.getId()) >= 0 ||
+        IsDuplicatePhoneAlgo(members,item.member.getPhone(),-1))
+        return {false,"Trùng mã hoặc SĐT."};
+    GymList<Member> next = members;
+    next.insert(min(item.index,next.size()),item.member);
+    Store::commit({{"members",Store::encode(next)}}, {}, "RESTORE " + item.member.getId());
+    members.swap(next);
+    undo.pop_back();
+    return {true,"Đã khôi phục."};
 }
 
-void MemberService::DeleteMember(GymList<Member>& memberList, GymList<PaymentRecord>& payList, int index) {
-    if (index < 0 || index >= memberList.size()) return;
-    CascadeDeleteUnpaidInvoicesAlgo(payList, memberList[index].getName(), false);
-    memberList.erase(index);
-
-    memberList.saveToFile("data/members.txt");
-    payList.saveToFile("data/payments.txt");
-}
-
-void MemberService::RestoreMember(GymList<Member>& memberList, int index, const Member& member) {
-    if (index >= 0 && index <= memberList.size()) memberList.insert(index, member);
-    else memberList.push_back(member);
-    memberList.saveToFile("data/members.txt");
-}
-
-void MemberService::RenewPlan(GymList<Member>& memberList, GymList<PaymentRecord>& payList,
-                              int index, const std::string& newPlan) {
-    if (index < 0 || index >= memberList.size()) return;
-    Member m = memberList[index];
-    std::string baseStart = (m.getRemainingDays() <= 0) ? GetTodayDateString() : m.getEndDate();
-    std::string newEndDate = AddMonthsToDate(baseStart, GetPlanMonths(newPlan));
-
-    memberList.erase(index);
-    memberList.insert(index, Member(m.getId(), m.getName(), m.getPhone(), newPlan, true, baseStart, newEndDate));
-    payList.push_back(PaymentRecord(GenerateNextPaymentIdAlgo(payList), m.getName(),
-                                    GetPlanPriceAlgo(newPlan), GetTodayDateString(), "Chua thanh toan"));
-
-    memberList.saveToFile("data/members.txt");
-    payList.saveToFile("data/payments.txt");
-}
-
-void MemberService::CancelPlan(GymList<Member>& memberList, GymList<PaymentRecord>& payList, int index) {
-    if (index < 0 || index >= memberList.size()) return;
-    Member m = memberList[index];
-    std::string today = GetTodayDateString();
-
-    memberList.erase(index);
-    memberList.insert(index, Member(m.getId(), m.getName(), m.getPhone(), "Không có gói", false, today, today));
-    CascadeDeleteUnpaidInvoicesAlgo(payList, m.getName(), true);
-
-    memberList.saveToFile("data/members.txt");
-    payList.saveToFile("data/payments.txt");
+ServiceResult MemberService::RenewPlan(GymList<Member> &members, GymList<PaymentRecord> &payments,
+                                       int i, const string &plan) {
+    RequireAccess();
+    if (!Store::validIndex(members,i) || !GetPlanMonths(plan)) return {false,"Gói không hợp lệ."};
+    const Member &old = members[i];
+    for (const PaymentRecord &p : payments)
+        if (p.getMemberId()==old.getId() && p.pending())
+            return {false,"Đã có hóa đơn chờ. Mở Payment để xử lý."};
+    GymList<Member> next = members;
+    GymList<PaymentRecord> bills = payments;
+    string today = GetTodayDateString();
+    Member request(old.getId(),old.getName(),old.getPhone(),plan,false,today,today);
+    PaymentRecord invoice = bill(request);
+    bills.push_back(invoice);
+    if (GetStatus(old)==MemberStatus::Expired) {
+        request.setJoined(old.getJoined());
+        request.setPending(true);
+        request.linkBill(invoice.getId());
+        next[i] = request;
+    }
+    return save(members,payments,next,bills,{invoice.getId()},"RENEW " + old.getId());
 }
