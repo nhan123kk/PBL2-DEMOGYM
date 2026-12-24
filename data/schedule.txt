@@ -1,0 +1,7 @@
+22/12/2026#06:00 - 07:30|Yoga|PT002|Phòng Yoga|Đã kết thúc
+22/12/2026#08:00 - 09:30|HIIT Đốt Mỡ|PT001|Khu Cardio|Đã kết thúc
+22/12/2026#15:00 - 16:30|Zumba Dance|PT004|Phòng Group X|Đang diễn ra
+22/12/2026#17:30 - 19:00|Kickboxing Cơ Bản|PT005|Khu Kickboxing|Sắp diễn ra
+22/12/2026#17:30 - 19:00|Yoga Trị Liệu|PT006|Phòng Yoga|Sắp diễn ra
+22/12/2026#19:30 - 21:00|Nâng Tạ Nặng|PT007|Khu Tạ Tự Do|Sắp diễn ra
+22/12/2026#19:30 - 21:00|Cardio Sức Bền|PT010|Khu Cardio|Sắp diễn ra

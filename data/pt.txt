@@ -1,0 +1,10 @@
+PT001|HLV mẫu 01|0300010001|Thể hình (Gym)|Ca Sáng (06h-12h)|Hoạt động
+PT002|HLV mẫu 02|0300010002|Yoga|Ca Chiều (12h-18h)|Hoạt động
+PT003|HLV mẫu 03|0300010003|Boxing|Ca Tối (18h-22h)|Hoạt động
+PT004|HLV mẫu 04|0300010004|Pilates|Linh hoạt|Hoạt động
+PT005|HLV mẫu 05|0300010005|Kickboxing|Ca Tối (18h-22h)|Hoạt động
+PT006|HLV mẫu 06|0300010006|Yoga|Ca Sáng (06h-12h)|Hoạt động
+PT007|HLV mẫu 07|0300010007|Thể hình (Gym)|Linh hoạt|Hoạt động
+PT008|HLV mẫu 08|0300010008|Kickboxing|Ca Sáng (06h-12h)|Hoạt động
+PT009|HLV mẫu 09|0300010009|Pilates|Ca Chiều (12h-18h)|Hoạt động
+PT010|HLV mẫu 10|0300010010|Thể hình (Gym)|Ca Tối (18h-22h)|Hoạt động
