@@ -1,6 +1,6 @@
 # Paradise Gym – Dữ liệu chạy thử
 
-Chạy chương trình từ thư mục chứa `main.cpp` để ứng dụng tìm thấy `data/`. Hãy dùng một bản sao riêng của dự án nếu máy đang có dữ liệu khác.
+Chạy chương trình từ thư mục chứa `main.cpp` để ứng dụng tìm thấy `data/`. 
 
 | Vai trò | Tên đăng nhập | Mật khẩu thử nghiệm |
 | --- | --- | --- |
