@@ -116,10 +116,10 @@ int runApp() {
 
             struct MenuItem { Page page; const char *label; };
             const MenuItem menu[] = {
-                {DASHBOARD, "DASHBOARD"}, {VISITS, "CHECK-IN / OUT"},
-                {MEMBERS, "MEMBERS"}, {PAYMENT, "PAYMENT"},
-                {SCHEDULE, "SCHEDULE"}, {PT_PAGE, "TRAINERS"},
-                {EQUIPMENT, "EQUIPMENT"}, {HISTORY, "NHẬT KÝ"}, {SETTINGS, "SETTINGS"}
+                {DASHBOARD, "TỔNG QUAN"}, {VISITS, "QUẢN LÝ RA VÀO"},
+                {MEMBERS, "HỘI VIÊN"}, {PAYMENT, "THANH TOÁN"},
+                {SCHEDULE, "LỊCH HỌC"}, {PT_PAGE, "HUẤN LUYỆN VIÊN"},
+                {EQUIPMENT, "THIẾT BỊ"}, {HISTORY, "NHẬT KÝ"}, {SETTINGS, "CÀI ĐẶT"}
             };
             float menuY = 100;
             GuiSetStyle(BUTTON, TEXT_ALIGNMENT, TEXT_ALIGN_LEFT);
@@ -130,7 +130,11 @@ int runApp() {
                 bool hover = !locked && CheckCollisionPointRec(GetMousePosition(), area);
                 bool active = item.page == currentPage;
                 if (hover || active) DrawRectangleRec(area, bgCardHover);
-                VeChu(locked ? "SETTINGS (LOCKED)" : item.label, 35, menuY + 14, 20,
+                const char *label = locked ? "CÀI ĐẶT (KHÓA)" : item.label;
+                int fontSize = 20;
+                while (fontSize > 14 && MeasureTextEx(modernFont, label, fontSize, 1).x > 185)
+                    --fontSize;
+                VeChu(label, 35, menuY + (48 - fontSize) / 2, fontSize,
                       locked ? textGray : (active ? neonBlue : textWhite));
                 if (hover && IsMouseButtonReleased(MOUSE_LEFT_BUTTON)) currentPage = item.page;
                 menuY += 60;
@@ -167,7 +171,7 @@ int runApp() {
             }
 
             GuiSetStyle(BUTTON, TEXT_ALIGNMENT, TEXT_ALIGN_CENTER);
-            if (GuiButton({10, (float)virtualHeight - 60, 220, 40}, "LOG OUT")) {
+            if (GuiButton({10, (float)virtualHeight - 60, 220, 40}, "ĐĂNG XUẤT")) {
                 ++pageVersion;
                 app.logout();
                 currentPage = DASHBOARD;
